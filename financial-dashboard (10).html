@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantEdge · Análisis Financiero</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#080c10; --card:#141c24; --card2:#0f1820;
+  --b1:#1e2d3d; --b2:#243547;
+  --ac:#00d4ff; --gr:#00e5a0; --rd:#ff4757; --yw:#ffd700; --or:#ff8c42; --pu:#9b59b6;
+  --t1:#e8f0f8; --t2:#8fa8c0; --t3:#4a6580;
+  --mono:'Space Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.03)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(8,12,16,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--b1);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:54px;}
+.logo{font-family:var(--mono);font-size:15px;color:var(--ac);letter-spacing:2px;}
+.logo::before{content:'▲ ';color:var(--gr);}
+.hbadge{font-family:var(--mono);font-size:10px;color:var(--t3);border:1px solid var(--b2);padding:2px 8px;border-radius:2px;}
+
+/* SEARCH */
+.sw{position:relative;z-index:1;padding:28px 24px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.sw-title{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:3px;text-transform:uppercase;}
+.sr{display:flex;gap:8px;width:100%;max-width:600px;}
+#ti{flex:1;background:var(--card);border:1px solid var(--b2);border-radius:4px;color:var(--t1);font-family:var(--mono);font-size:15px;padding:12px 16px;outline:none;letter-spacing:2px;text-transform:uppercase;transition:border-color .2s;}
+#ti:focus{border-color:var(--ac);box-shadow:0 0 0 2px rgba(0,212,255,.1);}
+#ti::placeholder{font-size:11px;letter-spacing:1px;text-transform:none;color:var(--t3);}
+#sbtn{background:var(--ac);color:#000;border:none;border-radius:4px;padding:12px 22px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:.2s;white-space:nowrap;}
+#sbtn:hover{background:#00b8e0;}
+#sbtn:disabled{opacity:.5;cursor:not-allowed;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.chip{background:var(--card);border:1px solid var(--b1);border-radius:2px;padding:2px 8px;cursor:pointer;font-family:var(--mono);font-size:10px;color:var(--t2);transition:.15s;}
+.chip:hover{border-color:var(--ac);color:var(--ac);}
+
+/* PROXY STATUS */
+.pxbar{display:flex;gap:6px;align-items:center;font-family:var(--mono);font-size:9px;color:var(--t3);padding:4px 0;}
+.pxdot{width:6px;height:6px;border-radius:50%;background:var(--yw);animation:blink 1.5s infinite;}
+.pxdot.ok{background:var(--gr);animation:none;}
+.pxdot.fail{background:var(--rd);animation:none;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* PROGRESS */
+.pbar{height:2px;background:var(--b1);overflow:hidden;display:none;}
+.pbar.on{display:block;}
+.pfill{height:100%;width:0%;background:var(--ac);box-shadow:0 0 8px var(--ac);transition:width .4s ease;}
+
+/* MAIN */
+main{position:relative;z-index:1;padding:0 24px 60px;max-width:1600px;margin:0 auto;}
+
+/* MESSAGES */
+.errmsg{display:none;background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.3);color:var(--rd);padding:14px 16px;border-radius:4px;font-family:var(--mono);font-size:12px;margin-bottom:14px;line-height:1.8;}
+.infomsg{background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.2);color:var(--ac);padding:10px 14px;border-radius:4px;font-family:var(--mono);font-size:10px;margin-bottom:12px;line-height:1.8;display:none;}
+.dbg{display:none;background:#060a0d;border:1px solid var(--b1);border-radius:4px;padding:10px 14px;font-family:var(--mono);font-size:10px;color:var(--t3);margin-bottom:10px;max-height:130px;overflow-y:auto;line-height:1.9;}
+.dbg.on{display:block;}
+
+/* HERO */
+#hero{display:none;border:1px solid var(--b2);border-radius:6px;background:var(--card);padding:22px;margin-bottom:18px;}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;}
+.cname{font-size:24px;font-weight:600;}
+.tbadge{font-family:var(--mono);font-size:12px;color:var(--ac);background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);padding:2px 10px;border-radius:3px;display:inline-block;margin-top:4px;}
+.hprice{font-family:var(--mono);font-size:34px;font-weight:700;}
+.hchg{font-family:var(--mono);font-size:13px;margin-top:3px;}
+.hchg.pos{color:var(--gr);}.hchg.neg{color:var(--rd);}
+.hmeta{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap;}
+.mi{display:flex;flex-direction:column;gap:2px;}
+.ml{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);}
+.mv{font-size:12px;color:var(--t2);font-family:var(--mono);}
+
+/* SECTIONS */
+.stitle{font-family:var(--mono);font-size:10px;color:var(--ac);letter-spacing:3px;text-transform:uppercase;padding:10px 0 6px;border-bottom:1px solid var(--b1);margin-bottom:10px;}
+.stitle::before{content:'// ';color:var(--t3);}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;}
+.gc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr);}.gc{grid-template-columns:1fr;}}
+@media(max-width:700px){.g4,.g2{grid-template-columns:1fr;}main{padding:0 12px 40px;}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--b1);border-radius:4px;padding:14px;}
+.kl{font-family:var(--mono);font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px;}
+.kv{font-family:var(--mono);font-size:19px;font-weight:700;}
+.ks{font-size:10px;color:var(--t3);margin-top:3px;font-family:var(--mono);}
+.kv.pos{color:var(--gr);}.kv.neg{color:var(--rd);}.kv.acc{color:var(--ac);}.kv.warn{color:var(--or);}
+
+/* TABLE */
+.dbt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.dbt td{padding:7px 6px;border-bottom:1px solid rgba(30,45,61,.5);color:var(--t2);vertical-align:middle;}
+.dbt tr:last-child td{border-bottom:none;}
+.dbt tr:hover td{background:rgba(255,255,255,.02);}
+.vp{color:var(--gr)!important;}.vn{color:var(--rd)!important;}.va{color:var(--ac)!important;}
+
+/* INSIDERS */
+.iitem{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid rgba(30,45,61,.4);align-items:center;}
+.iitem:last-child{border-bottom:none;}
+.iname{font-size:12px;font-weight:500;}
+.irole{font-size:9px;color:var(--t3);font-family:var(--mono);}
+.iamt{font-family:var(--mono);font-size:12px;font-weight:700;text-align:right;}
+.iamt.buy{color:var(--gr);}.iamt.sell{color:var(--rd);}
+.itype{font-size:9px;color:var(--t3);text-align:right;margin-top:1px;}
+
+/* CHARTS */
+.cc{background:var(--card);border:1px solid var(--b1);border-radius:4px;padding:14px;}
+.ct{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;}
+.ct span{color:var(--ac);}
+.cw{position:relative;height:195px;}
+
+/* RATING */
+.rbadge{display:inline-block;padding:2px 8px;border-radius:2px;font-family:var(--mono);font-size:10px;font-weight:700;}
+.rb-buy{background:rgba(0,229,160,.15);color:var(--gr);border:1px solid rgba(0,229,160,.3);}
+.rb-hold{background:rgba(255,215,0,.1);color:var(--yw);border:1px solid rgba(255,215,0,.2);}
+.rb-sell{background:rgba(255,71,87,.1);color:var(--rd);border:1px solid rgba(255,71,87,.2);}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+.dg{background:var(--gr);box-shadow:0 0 6px var(--gr);}
+.dr{background:var(--rd);box-shadow:0 0 6px var(--rd);}
+.nodata{font-family:var(--mono);font-size:11px;color:var(--t3);padding:14px 0;text-align:center;}
+#dash{display:none;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">QUANTEDGE</div>
+  <div style="display:flex;gap:6px;align-items:center">
+    <div class="hbadge" id="pxlabel">FMP · PROXY</div>
+    <div class="hbadge" id="clk"></div>
+  </div>
+</header>
+
+<div class="sw">
+  <div class="sw-title">Terminal de Análisis Financiero</div>
+  <div class="sr">
+    <input id="ti" type="text" placeholder="Introduce ticker: AAPL, MSFT, NVDA, TSLA..." autocomplete="off" spellcheck="false">
+    <button id="sbtn" onclick="go()">ANALIZAR →</button>
+  </div>
+  <div class="chips">
+    <span style="font-family:var(--mono);font-size:10px;color:var(--t3)">Quick:</span>
+    <span class="chip" onclick="qs('AAPL')">AAPL</span>
+    <span class="chip" onclick="qs('MSFT')">MSFT</span>
+    <span class="chip" onclick="qs('GOOGL')">GOOGL</span>
+    <span class="chip" onclick="qs('NVDA')">NVDA</span>
+    <span class="chip" onclick="qs('AMZN')">AMZN</span>
+    <span class="chip" onclick="qs('TSLA')">TSLA</span>
+    <span class="chip" onclick="qs('META')">META</span>
+    <span class="chip" onclick="qs('JPM')">JPM</span>
+    <span class="chip" onclick="qs('NFLX')">NFLX</span>
+    <span class="chip" onclick="qs('DIS')">DIS</span>
+  </div>
+  <div class="pxbar"><div class="pxdot" id="pxdot"></div><span id="pxstatus">Seleccionando proxy CORS...</span></div>
+</div>
+
+<div class="pbar" id="pb"><div class="pfill" id="pf"></div></div>
+
+<main>
+  <div class="infomsg" id="infomsg"></div>
+  <div class="errmsg" id="em"></div>
+  <div class="dbg" id="dl"></div>
+
+  <div id="dash">
+    <div id="hero">
+      <div class="hero-top">
+        <div>
+          <div class="cname" id="hn"></div>
+          <div class="tbadge" id="ht"></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--t3)" id="hs"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="hprice" id="hp"></div>
+          <div class="hchg" id="hc"></div>
+          <div style="margin-top:6px" id="hr"></div>
+        </div>
+      </div>
+      <div class="hmeta" id="hm"></div>
+    </div>
+
+    <div class="stitle">Valoración y Precio</div>
+    <div class="g4" id="vg"></div>
+    <div class="stitle">Rentabilidad</div>
+    <div class="g4" id="pg"></div>
+    <div class="stitle">Liquidez y Solvencia</div>
+    <div class="g4" id="lg"></div>
+    <div class="stitle">Crecimiento</div>
+    <div class="g4" id="gg"></div>
+
+    <div class="stitle">Evolución de Resultados</div>
+    <div class="gc">
+      <div class="cc"><div class="ct">EPS TRIMESTRAL <span id="epl"></span></div><div class="cw"><canvas id="ceps"></canvas></div></div>
+      <div class="cc"><div class="ct">VENTAS TRIMESTRALES <span id="rvl"></span></div><div class="cw"><canvas id="crev"></canvas></div></div>
+    </div>
+
+    <div class="stitle">Márgenes y Ratios Históricos</div>
+    <div class="gc">
+      <div class="cc"><div class="ct">MÁRGENES <span style="color:var(--t3);font-size:9px">% anual</span></div><div class="cw"><canvas id="cmg"></canvas></div></div>
+      <div class="cc"><div class="ct">RATIOS CLAVE <span style="color:var(--t3);font-size:9px">histórico</span></div><div class="cw"><canvas id="crt"></canvas></div></div>
+    </div>
+
+    <div class="stitle">Trato al Accionista</div>
+    <div class="g2">
+      <div class="card"><div class="kl" style="margin-bottom:8px">Política de Retribución</div><div id="sht"></div></div>
+      <div class="card"><div class="kl" style="margin-bottom:8px">Métricas por Acción</div><div id="pst"></div></div>
+    </div>
+
+    <div class="stitle">Transacciones de Insiders</div>
+    <div class="g2">
+      <div class="card"><div class="kl" style="margin-bottom:10px">Últimas Operaciones</div><div id="il"></div></div>
+      <div class="card">
+        <div class="kl">Resumen Insiders</div><div id="is" style="margin-top:6px"></div>
+        <div class="kl" style="margin-top:18px">Análisis DCF</div><div id="as" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────────
+const API_KEY = 'Cczynzmz7ylAvQdZMrCSkpPyZKvQB6mu';
+const FMP_BASE = 'https://financialmodelingprep.com/api/v3';
+
+// Multiple CORS proxies - will try each until one works
+const PROXIES = [
+  { name: 'AllOrigins',   wrap: u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+  { name: 'CORSAnywhere', wrap: u => `https://corsproxy.io/?${encodeURIComponent(u)}` },
+  { name: 'ThingProxy',   wrap: u => `https://thingproxy.freeboard.io/fetch/${u}` },
+  { name: 'Direct',       wrap: u => u },  // last resort - direct (may work from server)
+];
+
+let activeProxy = null;
+let CH = {}, DL = [];
+
+// ─── CLOCK ─────────────────────────────────────────────────────────────────────
+setInterval(() => { const e=document.getElementById('clk'); if(e) e.textContent=new Date().toLocaleTimeString('es-ES'); }, 1000);
+
+// ─── PROXY DETECTION ───────────────────────────────────────────────────────────
+async function findProxy() {
+  const testUrl = `${FMP_BASE}/quote/AAPL?apikey=${API_KEY}`;
+  const dot = document.getElementById('pxdot');
+  const status = document.getElementById('pxstatus');
+
+  for (const proxy of PROXIES) {
+    try {
+      status.textContent = `Probando proxy: ${proxy.name}...`;
+      const url = proxy.wrap(testUrl);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      // FMP returns array for quote
+      if (Array.isArray(data) && data.length > 0 && data[0].price) {
+        activeProxy = proxy;
+        dot.className = 'pxdot ok';
+        status.textContent = `Proxy activo: ${proxy.name} ✓`;
+        document.getElementById('pxlabel').textContent = `FMP · ${proxy.name}`;
+        log(`Proxy seleccionado: ${proxy.name}`, true);
+        return true;
+      }
+    } catch(e) {
+      log(`Proxy ${proxy.name}: ${e.name==='AbortError'?'timeout':e.message}`, false);
+    }
+  }
+  dot.className = 'pxdot fail';
+  status.textContent = 'Sin proxy disponible — intentando acceso directo';
+  activeProxy = PROXIES[PROXIES.length - 1]; // fallback to direct
+  return false;
+}
+
+// ─── FETCH VIA PROXY ───────────────────────────────────────────────────────────
+async function fmp(path) {
+  const fmpUrl = `${FMP_BASE}${path}${path.includes('?')?'&':'?'}apikey=${API_KEY}`;
+  const url = activeProxy ? activeProxy.wrap(fmpUrl) : fmpUrl;
+  const label = path.split('?')[0].replace(/^\//,'').substring(0, 35);
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      log(`${label}: HTTP ${res.status}`, false);
+      return null;
+    }
+    const raw = await res.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch(e) {
+      // AllOrigins sometimes wraps in {contents: "..."}
+      try {
+        const wrap = JSON.parse(raw);
+        if (wrap.contents) data = JSON.parse(wrap.contents);
+      } catch(_) { log(`${label}: parse error`, false); return null; }
+    }
+    if (data?.['Error Message']) { log(`${label}: ${data['Error Message']}`, false); return null; }
+    const ok = Array.isArray(data) ? data.length > 0 : !!(data && typeof data==='object' && Object.keys(data).length > 0);
+    log(`${label}: ${Array.isArray(data)?data.length+' filas':'OK'}`, ok || null);
+    return ok ? data : null;
+  } catch(e) {
+    log(`${label}: ${e.name==='AbortError'?'timeout':e.message}`, false);
+    return null;
+  }
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────────
+function log(msg, ok) {
+  const c = ok===true?'#00e5a0':ok===false?'#ff4757':'#8fa8c0';
+  DL.push(`<span style="color:${c}">${ok===true?'✓ ':ok===false?'✗ ':'· '}${msg}</span>`);
+  const el = document.getElementById('dl');
+  el.innerHTML = DL.join('<br>');
+  el.scrollTop = el.scrollHeight;
+}
+function prog(p) { document.getElementById('pb').classList.add('on'); document.getElementById('pf').style.width=p+'%'; }
+function qs(t) { document.getElementById('ti').value=t; go(); }
+document.getElementById('ti').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+
+function f(v,d=2){ const n=Number(v); return (v==null||v===''||isNaN(n))?'–':n.toFixed(d); }
+function fp(v,d=1){
+  const n=Number(v);
+  if(v==null||isNaN(n)) return '–';
+  // Normalize: FMP sometimes sends 0.25, sometimes 25
+  const pct = (Math.abs(n) > 0 && Math.abs(n) < 5) ? n*100 : n;
+  return pct.toFixed(d)+'%';
+}
+function fb(v){
+  const n=Number(v); if(v==null||isNaN(n)) return '–';
+  const a=Math.abs(n),s=n<0?'-':'';
+  if(a>=1e12) return s+'$'+(a/1e12).toFixed(2)+'T';
+  if(a>=1e9)  return s+'$'+(a/1e9).toFixed(2)+'B';
+  if(a>=1e6)  return s+'$'+(a/1e6).toFixed(2)+'M';
+  if(a>=1e3)  return s+'$'+(a/1e3).toFixed(1)+'K';
+  return s+'$'+a.toFixed(0);
+}
+function pc(v,gp=true){ const n=Number(v); if(isNaN(n)) return ''; return (gp?n>0:n<0)?'pos':((gp?n<0:n>0)?'neg':''); }
+function kp(label,val,sub='',cls=''){ return `<div class="card"><div class="kl">${label}</div><div class="kv ${cls}">${val}</div>${sub?`<div class="ks">${sub}</div>`:''}</div>`; }
+
+function dch(id){ if(CH[id]){CH[id].destroy();delete CH[id];} }
+function mch(id,type,labels,datasets){
+  dch(id);
+  const el=document.getElementById(id); if(!el) return;
+  CH[id]=new Chart(el.getContext('2d'),{
+    type, data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:500},
+      plugins:{
+        legend:{labels:{color:'#8fa8c0',font:{family:'Space Mono',size:10},boxWidth:10,padding:10}},
+        tooltip:{backgroundColor:'#141c24',borderColor:'#1e2d3d',borderWidth:1,titleColor:'#e8f0f8',bodyColor:'#8fa8c0',titleFont:{family:'Space Mono',size:10},bodyFont:{family:'Space Mono',size:9}}
+      },
+      scales:type!=='doughnut'?{
+        x:{ticks:{color:'#4a6580',font:{family:'Space Mono',size:9},maxRotation:45},grid:{color:'rgba(30,45,61,0.5)'}},
+        y:{ticks:{color:'#4a6580',font:{family:'Space Mono',size:9}},grid:{color:'rgba(30,45,61,0.4)'}}
+      }:{}
+    }
+  });
+}
+
+// ─── MAIN ──────────────────────────────────────────────────────────────────────
+async function go() {
+  const raw = document.getElementById('ti').value.trim().toUpperCase().replace(/\s/g,'');
+  if(!raw) return;
+
+  DL = [];
+  const em  = document.getElementById('em');
+  const info = document.getElementById('infomsg');
+  const dash = document.getElementById('dash');
+  const hero = document.getElementById('hero');
+  const btn  = document.getElementById('sbtn');
+
+  em.style.display='none';
+  info.style.display='none';
+  dash.style.display='none';
+  hero.style.display='none';
+  document.getElementById('dl').classList.add('on');
+  btn.disabled=true; btn.textContent='CARGANDO...';
+  prog(5);
+  log(`Ticker: ${raw}`);
+
+  try {
+    // Find working proxy on first run
+    if (!activeProxy) {
+      log('Buscando proxy CORS disponible...');
+      await findProxy();
+    }
+    prog(18);
+
+    // Core data
+    const [prof, quot] = await Promise.all([
+      fmp(`/profile/${raw}`),
+      fmp(`/quote/${raw}`)
+    ]);
+    prog(35);
+
+    const P = Array.isArray(prof)&&prof.length ? prof[0] : null;
+    const Q = Array.isArray(quot)&&quot.length ? quot[0] : null;
+
+    if(!P && !Q) throw new Error(`Ticker "${raw}" no encontrado. Comprueba el símbolo: AAPL, MSFT, NVDA, AMZN...`);
+
+    // All financial data in parallel
+    const [ratios, incQ, cfA, kmList, insList, balQ] = await Promise.all([
+      fmp(`/ratios/${raw}?limit=5`),
+      fmp(`/income-statement/${raw}?period=quarter&limit=12`),
+      fmp(`/cash-flow-statement/${raw}?limit=5`),
+      fmp(`/key-metrics/${raw}?limit=5`),
+      fmp(`/insider-trading?symbol=${raw}&limit=20`),
+      fmp(`/balance-sheet-statement/${raw}?period=quarter&limit=2`)
+    ]);
+    prog(72);
+
+    const divHist = await fmp(`/historical-price-full/stock_dividend/${raw}`);
+    prog(88);
+
+    const R   = Array.isArray(ratios)&&ratios.length   ? ratios   : [];
+    const IQ  = Array.isArray(incQ)&&incQ.length       ? incQ     : [];
+    const CF  = Array.isArray(cfA)&&cfA.length         ? cfA      : [];
+    const KM  = Array.isArray(kmList)&&kmList.length   ? kmList   : [];
+    const IN  = Array.isArray(insList)&&insList.length ? insList  : [];
+    const BQ  = Array.isArray(balQ)&&balQ.length       ? balQ[0]  : {};
+    const DV  = divHist?.historical || [];
+    const r   = R[0]  || {};
+    const k   = KM[0] || {};
+    const l0  = IQ[0] || {};
+    const l4  = IQ[4] || {};
+
+    log(`Datos — R:${R.length} IQ:${IQ.length} CF:${CF.length} KM:${KM.length} INS:${IN.length}`, true);
+
+    // ── HERO ──────────────────────────────────────────────────────────────────
+    hero.style.display = 'block';
+    document.getElementById('hn').textContent = P?.companyName || Q?.name || raw;
+    document.getElementById('ht').textContent = `${Q?.symbol||raw} · ${P?.exchangeShortName||P?.exchange||''}`;
+    document.getElementById('hs').textContent = [P?.sector, P?.industry, P?.country].filter(Boolean).join(' · ');
+
+    const price = Q?.price ?? P?.price;
+    document.getElementById('hp').textContent = price!=null ? `$${Number(price).toFixed(2)}` : '–';
+
+    const chg=Q?.change, chgPct=Q?.changesPercentage;
+    const hcEl=document.getElementById('hc');
+    if(chg!=null){ hcEl.textContent=`${chg>=0?'+':''}${Number(chg).toFixed(2)} (${chg>=0?'+':''}${Number(chgPct).toFixed(2)}%)`; hcEl.className='hchg '+(chg>=0?'pos':'neg'); }
+
+    const dcf=P?.dcf;
+    if(dcf&&price){
+      const d=((dcf-price)/price*100);
+      const rl=d>15?'BUY':d<-15?'SELL':'HOLD';
+      const rc=rl==='BUY'?'rb-buy':rl==='SELL'?'rb-sell':'rb-hold';
+      document.getElementById('hr').innerHTML=`<span class="rbadge ${rc}">${rl}</span> <span style="font-family:var(--mono);font-size:9px;color:var(--t3)">DCF ${d>0?'+':''}${d.toFixed(1)}%</span>`;
+    }
+
+    document.getElementById('hm').innerHTML=[
+      {l:'Mkt Cap',  v:fb(P?.mktCap||Q?.marketCap)},
+      {l:'Vol. Med.', v:fb(Q?.avgVolume)},
+      {l:'52W High', v:Q?.yearHigh?`$${Number(Q.yearHigh).toFixed(2)}`:'–'},
+      {l:'52W Low',  v:Q?.yearLow?`$${Number(Q.yearLow).toFixed(2)}`:'–'},
+      {l:'Beta',     v:f(P?.beta)},
+      {l:'Empleados',v:P?.fullTimeEmployees?Number(P.fullTimeEmployees).toLocaleString('es-ES'):'–'},
+    ].map(m=>`<div class="mi"><div class="ml">${m.l}</div><div class="mv">${m.v}</div></div>`).join('');
+
+    // ── VALORACIÓN ────────────────────────────────────────────────────────────
+    const pe=Number(r.priceEarningsRatio)||Number(Q?.pe)||null;
+    document.getElementById('vg').innerHTML=[
+      kp('P/E Ratio',   pe?f(pe):'–','Precio / Beneficio',   pe?(pe<15?'pos':pe>35?'neg':'acc'):''),
+      kp('P/B Ratio',   f(r.priceToBookRatio),'Precio / Valor Libro', Number(r.priceToBookRatio)<2?'pos':''),
+      kp('P/S Ratio',   f(r.priceToSalesRatio),'Precio / Ventas','acc'),
+      kp('EV/EBITDA',   f(r.enterpriseValueMultiple),'Enterprise Value','acc'),
+      kp('P/FCF',       f(r.priceToFreeCashFlowsRatio),'Precio / Free CF','acc'),
+      kp('PEG',         f(k.peRatio),'P/E adj. crecimiento', Number(k.peRatio)<1?'pos':''),
+      kp('DCF Valor',   dcf?`$${Number(dcf).toFixed(2)}`:'–', dcf&&price?`${((dcf-price)/price*100).toFixed(1)}% vs precio`:'', dcf&&price?(dcf>price?'pos':'neg'):''),
+      kp('Div. Yield',  fp(r.dividendYield||k.dividendYield),'Renta dividendo', Number(r.dividendYield||k.dividendYield)*100>2?'pos':'acc'),
+    ].join('');
+
+    // ── RENTABILIDAD ──────────────────────────────────────────────────────────
+    const roe=Number(r.returnOnEquity), npm=Number(r.netProfitMargin), gpm=Number(r.grossProfitMargin);
+    document.getElementById('pg').innerHTML=[
+      kp('ROE',        fp(r.returnOnEquity),'Retorno Patrimonio',   roe>0.15?'pos':roe<0?'neg':'warn'),
+      kp('ROA',        fp(r.returnOnAssets),'Retorno Activos',      Number(r.returnOnAssets)>0.05?'pos':Number(r.returnOnAssets)<0?'neg':'warn'),
+      kp('ROIC',       fp(r.returnOnCapitalEmployed),'Cap. Invest.', Number(r.returnOnCapitalEmployed)>0.1?'pos':'acc'),
+      kp('Mg. Bruto',  fp(r.grossProfitMargin),'',                  gpm>0.4?'pos':gpm>0.2?'acc':'neg'),
+      kp('Mg. Neto',   fp(r.netProfitMargin),'',                    npm>0.1?'pos':npm<0?'neg':'warn'),
+      kp('Mg. EBITDA', fp(r.ebitdaMargin),'',                       Number(r.ebitdaMargin)>0.2?'pos':'acc'),
+      kp('Mg. Oper.',  fp(r.operatingProfitMargin),'',              Number(r.operatingProfitMargin)>0.15?'pos':'warn'),
+      kp('Asset T/O',  f(r.assetTurnover),'Eficiencia activos','acc'),
+    ].join('');
+
+    // ── LIQUIDEZ Y SOLVENCIA ──────────────────────────────────────────────────
+    const cr=Number(r.currentRatio), de=Number(r.debtEquityRatio);
+    document.getElementById('lg').innerHTML=[
+      kp('Current Ratio', f(r.currentRatio),'Activo / Pasivo circ.', cr>2?'pos':cr<1?'neg':'warn'),
+      kp('Quick Ratio',   f(r.quickRatio),'Sin inventario',          Number(r.quickRatio)>1?'pos':'neg'),
+      kp('D/E Ratio',     f(r.debtEquityRatio),'Deuda / Patrimonio', de<1?'pos':de>3?'neg':'warn'),
+      kp('D/EBITDA',      f(r.netDebtToEBITDA),'Apalancam. neto',   Number(r.netDebtToEBITDA)<2?'pos':Number(r.netDebtToEBITDA)>4?'neg':'warn'),
+      kp('Int. Cover.',   f(r.interestCoverage),'Cobertura int.',    Number(r.interestCoverage)>5?'pos':Number(r.interestCoverage)<1?'neg':'warn'),
+      kp('Cash Ratio',    f(r.cashRatio),'Caja / Pasivo circ.','acc'),
+      kp('Deuda Total',   fb(BQ.totalDebt||BQ.longTermDebt),'','acc'),
+      kp('Caja Neta',     fb(BQ.cashAndCashEquivalents),'', Number(BQ.cashAndCashEquivalents)>0?'pos':'neg'),
+    ].join('');
+
+    // ── CRECIMIENTO ───────────────────────────────────────────────────────────
+    const revG = l4.revenue&&l0.revenue?(l0.revenue-l4.revenue)/Math.abs(l4.revenue):null;
+    const epsG = l4.eps&&l0.eps?(l0.eps-l4.eps)/Math.abs(l4.eps):null;
+    const ttmR = IQ.slice(0,4).reduce((s,d)=>s+(d.revenue||0),0);
+    const ttmE = IQ.slice(0,4).reduce((s,d)=>s+(d.ebitda||0),0);
+    document.getElementById('gg').innerHTML=[
+      kp('Rev. YoY',      revG!=null?fp(revG):'–','Trim. interanual',     revG!=null?pc(revG):''),
+      kp('EPS YoY',       epsG!=null?fp(epsG):'–','Trim. interanual',     epsG!=null?pc(epsG):''),
+      kp('Revenue TTM',   fb(ttmR),'Últimos 4 trim.','acc'),
+      kp('EBITDA TTM',    fb(ttmE),'Últimos 4 trim.','acc'),
+      kp('FCF Yield',     fp(r.freeCashFlowYield||k.freeCashFlowYield),'FCF / Mkt Cap', Number(r.freeCashFlowYield||k.freeCashFlowYield)*100>5?'pos':'acc'),
+      kp('EPS (últ.)',    l0.eps!=null?`$${f(l0.eps,3)}`:'–', l0.date||'', Number(l0.eps)>0?'pos':'neg'),
+      kp('Revenue (últ.)',fb(l0.revenue), l0.date||'','acc'),
+      kp('Net Income',    fb(l0.netIncome), l0.date||'', Number(l0.netIncome)>0?'pos':'neg'),
+    ].join('');
+
+    // ── CHARTS ────────────────────────────────────────────────────────────────
+    const ea = IQ.slice(0,8).reverse();
+    document.getElementById('epl').textContent = l0.eps!=null?`$${f(l0.eps,3)}`:'';
+    if(ea.length) mch('ceps','bar', ea.map(d=>d.date?.slice(0,7)||''),
+      [{label:'EPS',data:ea.map(d=>d.eps),backgroundColor:ea.map(d=>(d.eps||0)>=0?'rgba(0,229,160,.75)':'rgba(255,71,87,.75)'),borderColor:ea.map(d=>(d.eps||0)>=0?'#00e5a0':'#ff4757'),borderWidth:1,borderRadius:2}]);
+
+    document.getElementById('rvl').textContent = l0.revenue?fb(l0.revenue):'';
+    if(ea.length) mch('crev','bar', ea.map(d=>d.date?.slice(0,7)||''),
+      [{label:'Revenue',data:ea.map(d=>d.revenue),backgroundColor:'rgba(0,212,255,.6)',borderColor:'#00d4ff',borderWidth:1,borderRadius:2}]);
+
+    const rr = R.slice().reverse();
+    const yl = d=>d.calendarYear||d.date?.slice(0,4)||'';
+    if(rr.length) mch('cmg','line',rr.map(yl),[
+      {label:'Bruto %', data:rr.map(d=>+(Number(d.grossProfitMargin)*100).toFixed(1)),        borderColor:'#00e5a0',fill:false,tension:.35,pointRadius:4},
+      {label:'Neto %',  data:rr.map(d=>+(Number(d.netProfitMargin)*100).toFixed(1)),          borderColor:'#00d4ff',fill:false,tension:.35,pointRadius:4},
+      {label:'EBITDA %',data:rr.map(d=>+(Number(d.ebitdaMargin)*100).toFixed(1)),             borderColor:'#ffd700',fill:false,tension:.35,pointRadius:4},
+      {label:'Oper. %', data:rr.map(d=>+(Number(d.operatingProfitMargin)*100).toFixed(1)),    borderColor:'#ff8c42',fill:false,tension:.35,pointRadius:4},
+    ]);
+
+    if(rr.length) mch('crt','line',rr.map(yl),[
+      {label:'P/E', data:rr.map(d=>d.priceEarningsRatio!=null?+Number(d.priceEarningsRatio).toFixed(1):null),     borderColor:'#ff8c42',fill:false,tension:.35,pointRadius:4,spanGaps:true},
+      {label:'P/B', data:rr.map(d=>d.priceToBookRatio!=null?+Number(d.priceToBookRatio).toFixed(1):null),         borderColor:'#9b59b6',fill:false,tension:.35,pointRadius:4,spanGaps:true},
+      {label:'D/E', data:rr.map(d=>d.debtEquityRatio!=null?+Number(d.debtEquityRatio).toFixed(2):null),           borderColor:'#ff4757',fill:false,tension:.35,pointRadius:4,spanGaps:true},
+      {label:'P/FCF',data:rr.map(d=>d.priceToFreeCashFlowsRatio!=null?+Number(d.priceToFreeCashFlowsRatio).toFixed(1):null),borderColor:'#00e5a0',fill:false,tension:.35,pointRadius:4,spanGaps:true},
+    ]);
+
+    // ── ACCIONISTA ────────────────────────────────────────────────────────────
+    const cf0=CF[0]||{};
+    const dp=Math.abs(cf0.dividendsPaid||0);
+    const bb=Math.abs(cf0.commonStockRepurchased||0);
+    const pr=Number(r.payoutRatio||k.payoutRatio);
+    const dy=Number(r.dividendYield||k.dividendYield);
+
+    document.getElementById('sht').innerHTML=`<table class="dbt"><tbody>
+      <tr><td style="color:var(--t3)">Div. por Acción (anual)</td><td class="va">${k.dividendPerShare?'$'+f(k.dividendPerShare,4):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Dividend Yield</td><td class="${dy*100>2?'vp':'va'}">${fp(dy)}</td></tr>
+      <tr><td style="color:var(--t3)">Payout Ratio</td><td class="${pr<0.6?'vp':pr>1?'vn':'va'}">${fp(pr)}</td></tr>
+      <tr><td style="color:var(--t3)">Dividendos Pagados</td><td>${fb(dp)}</td></tr>
+      <tr><td style="color:var(--t3)">Recompras de Acciones</td><td class="vp">${bb?fb(bb):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Retorno Total Accionista</td><td class="va">${fb(dp+bb)}</td></tr>
+      ${DV.length?`<tr><td style="color:var(--t3)">Último Dividendo</td><td>$${Number(DV[0].dividend).toFixed(4)} <span style="color:var(--t3)">${DV[0].date}</span></td></tr>`:''}
+    </tbody></table>`;
+
+    document.getElementById('pst').innerHTML=`<table class="dbt"><tbody>
+      <tr><td style="color:var(--t3)">EPS (TTM)</td><td class="va">${k.netIncomePerShare?'$'+f(k.netIncomePerShare,3):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Revenue / Acción</td><td>${k.revenuePerShare?'$'+f(k.revenuePerShare,2):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">FCF / Acción</td><td class="vp">${k.freeCashFlowPerShare?'$'+f(k.freeCashFlowPerShare,3):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Valor Libro / Acción</td><td>${k.bookValuePerShare?'$'+f(k.bookValuePerShare,2):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Tangible BV / Acción</td><td>${k.tangibleBookValuePerShare?'$'+f(k.tangibleBookValuePerShare,2):'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Acciones en Circ.</td><td>${Q?.sharesOutstanding?(Q.sharesOutstanding/1e9).toFixed(3)+'B':k.sharesOutstanding?(k.sharesOutstanding/1e9).toFixed(3)+'B':'–'}</td></tr>
+      <tr><td style="color:var(--t3)">Enterprise Value</td><td>${fb(k.enterpriseValue)}</td></tr>
+    </tbody></table>`;
+
+    // ── INSIDERS ──────────────────────────────────────────────────────────────
+    const i10=IN.slice(0,10);
+    document.getElementById('il').innerHTML = i10.length===0
+      ? '<div class="nodata">Sin datos de insiders para este ticker</div>'
+      : i10.map(i=>{
+          const buy=['P-Purchase','A-Award','M-Exempt'].includes(i.transactionType)||i.transactionType?.toLowerCase().includes('buy');
+          const tot=Math.abs(i.securitiesTransacted||0)*(i.price||0);
+          return `<div class="iitem">
+            <div><div class="iname">${i.reportingName||'–'}</div><div class="irole">${i.typeOfOwner||''} · ${i.transactionDate||''}</div></div>
+            <div><div class="iamt ${buy?'buy':'sell'}">${buy?'▲':'▼'} ${tot?fb(tot):Math.abs(i.securitiesTransacted||0).toLocaleString()+' acc'}</div><div class="itype">${i.transactionType||''}</div></div>
+          </div>`;
+        }).join('');
+
+    const buys=IN.filter(i=>['P-Purchase','A-Award'].includes(i.transactionType));
+    const sells=IN.filter(i=>i.transactionType==='S-Sale');
+    const bv=buys.reduce((s,i)=>s+Math.abs((i.securitiesTransacted||0)*(i.price||0)),0);
+    const sv=sells.reduce((s,i)=>s+Math.abs((i.securitiesTransacted||0)*(i.price||0)),0);
+    const bull=bv>=sv;
+
+    document.getElementById('is').innerHTML=`<table class="dbt"><tbody>
+      <tr><td style="color:var(--t3)">Compras (últimas 20)</td><td class="vp">${buys.length} op · ${fb(bv)}</td></tr>
+      <tr><td style="color:var(--t3)">Ventas (últimas 20)</td><td class="vn">${sells.length} op · ${fb(sv)}</td></tr>
+      <tr><td style="color:var(--t3)">Sentimiento</td><td><span class="dot ${bull?'dg':'dr'}"></span> <b style="color:${bull?'var(--gr)':'var(--rd)'}">${bull?'ALCISTA':'BAJISTA'}</b></td></tr>
+      <tr><td style="color:var(--t3)">Net Buy/Sell</td><td class="${bv>sv?'vp':'vn'}">${fb(Math.abs(bv-sv))}</td></tr>
+    </tbody></table>`;
+
+    document.getElementById('as').innerHTML = dcf&&price ? `<table class="dbt"><tbody>
+      <tr><td style="color:var(--t3)">Precio Actual</td><td class="va">$${Number(price).toFixed(2)}</td></tr>
+      <tr><td style="color:var(--t3)">DCF Estimado</td><td class="${dcf>price?'vp':'vn'}">$${Number(dcf).toFixed(2)}</td></tr>
+      <tr><td style="color:var(--t3)">Margen de Seguridad</td><td class="${dcf>price?'vp':'vn'}">${((dcf-price)/price*100).toFixed(1)}%</td></tr>
+      <tr><td style="color:var(--t3)">Veredicto</td><td>${dcf>price?'<span class="rbadge rb-buy">INFRAVALORADO</span>':'<span class="rbadge rb-sell">SOBREVALORADO</span>'}</td></tr>
+    </tbody></table>` : '<div class="nodata">DCF no disponible para este ticker</div>';
+
+    prog(100);
+    dash.style.display='block';
+    log(`✓ Dashboard completado — ${Q?.symbol||raw}`, true);
+    setTimeout(()=>document.getElementById('pb').classList.remove('on'), 900);
+
+  } catch(e) {
+    document.getElementById('em').innerHTML=`⚠ ${e.message}`;
+    document.getElementById('em').style.display='block';
+    log(`ERROR: ${e.message}`, false);
+    prog(100);
+    setTimeout(()=>document.getElementById('pb').classList.remove('on'),500);
+  } finally {
+    const b=document.getElementById('sbtn');
+    b.disabled=false; b.textContent='ANALIZAR →';
+  }
+}
+
+// Auto-detect proxy on load
+window.addEventListener('load', () => {
+  findProxy();
+});
+</script>
+</body>
+</html>
